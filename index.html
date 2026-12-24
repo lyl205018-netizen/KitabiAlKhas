@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -32,6 +33,11 @@ textarea{min-height:180px;resize:vertical}
 .actions button{flex:1}
 .small{color:#777;font-size:13px}
 .hidden{display:none}
+.image-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.image-card{background:#f4f1e8;padding:7px;border-radius:9px}
+.image-card img{width:100%;height:150px;object-fit:contain;background:white;border-radius:7px}
+.image-card button{width:100%;margin-top:6px}
+.topic-image{width:100%;max-height:300px;object-fit:contain;background:#f4f1e8;border-radius:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -72,6 +78,15 @@ textarea{min-height:180px;resize:vertical}
 <input id="topicName" placeholder="عنوان الموضوع">
 <select id="topicFolder"></select>
 <textarea id="topicText" placeholder="اكتب موضوعك هنا..."></textarea>
+
+<div class="panel">
+<h3>صور الموضوع</h3>
+<p class="small">اختر صورة أو أكثر من معرض الهاتف. ستُضغط الصور تلقائياً لتقليل حجمها.</p>
+<input id="imagePicker" type="file" accept="image/*" multiple onchange="handleImageFiles(event)">
+<div id="imageStatus" class="small"></div>
+<div id="imagePreview" class="image-grid"></div>
+</div>
+
 <div class="actions">
 <button class="primary" onclick="saveTopic()">حفظ الموضوع</button>
 <button class="back" onclick="inside()">إلغاء</button>
@@ -89,16 +104,24 @@ if(!data){
  let old=[];
  try{old=JSON.parse(localStorage.getItem("myBooks")||"[]");}catch(e){}
  data={books:old.map((name,i)=>({
- id:"b"+Date.now()+i,name:name,folders:[],topics:[]
+  id:"b"+Date.now()+i,name:name,folders:[],topics:[]
  }))};
 }
 if(!Array.isArray(data.books))data.books=[];
 
 let currentBook=null;
 let editingTopic=null;
+let workingImages=[];
+let imagesBusy=false;
 
 function saveData(){
- localStorage.setItem("kitabiData",JSON.stringify(data));
+ try{
+  localStorage.setItem("kitabiData",JSON.stringify(data));
+  return true;
+ }catch(e){
+  alert("لم يتم الحفظ. مساحة التخزين في المتصفح قد تكون ممتلئة. جرّب حذف بعض الصور الكبيرة.");
+  return false;
+ }
 }
 
 function home(){
@@ -137,8 +160,7 @@ function addBook(){
   folders:[],
   topics:[]
  });
- saveData();
- showBooks();
+ if(saveData())showBooks();
 }
 
 function openBook(id){
@@ -165,9 +187,10 @@ function addFolder(){
   id:"f"+Date.now(),
   name:name.trim()
  });
- saveData();
- showFolders();
- updateFolderSelect();
+ if(saveData()){
+  showFolders();
+  showTopics();
+ }
 }
 
 function showFolders(){
@@ -185,7 +208,10 @@ function showFolders(){
   rename.textContent="تغيير الاسم";
   rename.onclick=()=>{
    const n=prompt("الاسم الجديد:",folder.name);
-   if(n&&n.trim()){folder.name=n.trim();saveData();showFolders();updateFolderSelect();}
+   if(n&&n.trim()){
+    folder.name=n.trim();
+    if(saveData()){showFolders();updateFolderSelect();}
+   }
   };
   const del=document.createElement("button");
   del.className="danger";
@@ -194,7 +220,7 @@ function showFolders(){
    if(confirm("سيحذف المجلد وتُنقل موضوعاته إلى غير مصنّف. هل توافق؟")){
     currentBook.topics.forEach(t=>{if(t.folder===folder.id)t.folder="none";});
     currentBook.folders=currentBook.folders.filter(f=>f.id!==folder.id);
-    saveData();showFolders();showTopics();updateFolderSelect();
+    if(saveData()){showFolders();showTopics();updateFolderSelect();}
    }
   };
   actions.append(rename,del);
@@ -245,7 +271,7 @@ function showTopics(){
   del.onclick=()=>{
    if(confirm("هل تريد حذف هذا الموضوع؟")){
     currentBook.topics=currentBook.topics.filter(t=>t.id!==topic.id);
-    saveData();showTopics();
+    if(saveData())showTopics();
    }
   };
   item.append(title,open,del);
@@ -253,13 +279,95 @@ function showTopics(){
  });
 }
 
+function resetImages(){
+ workingImages=[];
+ imagesBusy=false;
+ document.getElementById("imagePicker").value="";
+ document.getElementById("imageStatus").textContent="";
+ renderImages();
+}
+
+function renderImages(){
+ const area=document.getElementById("imagePreview");
+ area.innerHTML="";
+ workingImages.forEach((src,index)=>{
+  const card=document.createElement("div");
+  card.className="image-card";
+  const img=document.createElement("img");
+  img.src=src;
+  const del=document.createElement("button");
+  del.className="danger";
+  del.textContent="حذف الصورة";
+  del.onclick=()=>{
+   workingImages.splice(index,1);
+   renderImages();
+  };
+  card.append(img,del);
+  area.appendChild(card);
+ });
+}
+
+function compressImage(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error("تعذرت قراءة الصورة"));
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>reject(new Error("الصورة غير صالحة"));
+   img.onload=()=>{
+    const max=1200;
+    let w=img.width,h=img.height;
+    if(w>max||h>max){
+     const scale=Math.min(max/w,max/h);
+     w=Math.round(w*scale);
+     h=Math.round(h*scale);
+    }
+    const canvas=document.createElement("canvas");
+    canvas.width=w;
+    canvas.height=h;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#ffffff";
+    ctx.fillRect(0,0,w,h);
+    ctx.drawImage(img,0,0,w,h);
+    resolve(canvas.toDataURL("image/jpeg",0.72));
+   };
+   img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ });
+}
+
+async function handleImageFiles(event){
+ const files=Array.from(event.target.files||[]);
+ if(!files.length)return;
+ imagesBusy=true;
+ const status=document.getElementById("imageStatus");
+ status.textContent="جارٍ تجهيز الصور...";
+ try{
+  for(const file of files){
+   if(!file.type.startsWith("image/"))continue;
+   const compressed=await compressImage(file);
+   workingImages.push(compressed);
+  }
+  status.textContent="تم تجهيز الصور. عدد الصور: "+workingImages.length;
+  renderImages();
+ }catch(e){
+  alert("تعذر تجهيز إحدى الصور. جرّب صورة أخرى.");
+  status.textContent="لم تكتمل إضافة الصور.";
+ }finally{
+  imagesBusy=false;
+  event.target.value="";
+ }
+}
+
 function addTopic(){
  editingTopic=null;
+ resetImages();
  document.getElementById("editorTitle").textContent="موضوع جديد";
  document.getElementById("topicName").value="";
  document.getElementById("topicText").value="";
  updateFolderSelect();
- document.getElementById("topicFolder").value=document.getElementById("filter").value==="none"?"none":"none";
+ document.getElementById("topicFolder").value="none";
  document.getElementById("inside").classList.add("hidden");
  document.getElementById("editor").classList.remove("hidden");
 }
@@ -268,9 +376,14 @@ function editTopic(id){
  const t=currentBook.topics.find(x=>x.id===id);
  if(!t)return;
  editingTopic=id;
+ workingImages=Array.isArray(t.images)?[...t.images]:[];
+ imagesBusy=false;
+ document.getElementById("imagePicker").value="";
+ document.getElementById("imageStatus").textContent="عدد الصور: "+workingImages.length;
+ renderImages();
  document.getElementById("editorTitle").textContent="تعديل الموضوع";
  document.getElementById("topicName").value=t.name;
- document.getElementById("topicText").value=t.text;
+ document.getElementById("topicText").value=t.text||"";
  updateFolderSelect();
  document.getElementById("topicFolder").value=t.folder||"none";
  document.getElementById("inside").classList.add("hidden");
@@ -278,23 +391,39 @@ function editTopic(id){
 }
 
 function saveTopic(){
+ if(imagesBusy){
+  alert("انتظر حتى ينتهي تجهيز الصور.");
+  return;
+ }
  const name=document.getElementById("topicName").value.trim();
  const text=document.getElementById("topicText").value;
  const folder=document.getElementById("topicFolder").value;
  if(!name){alert("اكتب عنوان الموضوع أولاً");return;}
+
+ let oldTopic=null;
  if(editingTopic){
-  const t=currentBook.topics.find(x=>x.id===editingTopic);
-  t.name=name;t.text=text;t.folder=folder;
+  oldTopic=currentBook.topics.find(x=>x.id===editingTopic);
+  if(!oldTopic)return;
+  oldTopic.name=name;
+  oldTopic.text=text;
+  oldTopic.folder=folder;
+  oldTopic.images=[...workingImages];
  }else{
   currentBook.topics.push({
    id:"t"+Date.now(),
    name:name,
    text:text,
-   folder:folder
+   folder:folder,
+   images:[...workingImages]
   });
  }
- saveData();
- inside();
+
+ if(saveData()){
+  resetImages();
+  inside();
+ }else{
+  alert("لم يُحفظ الموضوع. لا تغلق الصفحة؛ حاول تقليل عدد الصور أو حجمها.");
+ }
 }
 
 home();
