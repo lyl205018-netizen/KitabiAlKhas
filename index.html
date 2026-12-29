@@ -1,1012 +1,239 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>كتابي - الدفتر الرقمي</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#5c4033">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <style>
-    :root {
-      --bg: #f5efe6;
-      --paper: #fffdf9;
-      --text: #2c221e;
-      --muted: #6f5e53;
-      --accent: #5c4033;
-      --accent-light: #8b654d;
-      --border: #dfd3c3;
-      --danger: #b83227;
-      --star: #d49b00;
-    }
-    body.theme-dark {
-      --bg: #1a1816;
-      --paper: #24211e;
-      --text: #f0e6d8;
-      --muted: #a69a8d;
-      --accent: #c59b76;
-      --accent-light: #a37c59;
-      --border: #3d3630;
-    }
-    body.theme-white {
-      --bg: #f3f4f6;
-      --paper: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --accent: #2563eb;
-      --accent-light: #3b82f6;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; }
-    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    header {
-      background: var(--accent);
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    header h1 { margin: 0; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      background: var(--accent-light);
-      color: #fff;
-      transition: opacity 0.2s;
-    }
-    button:active { opacity: 0.8; }
-    button.icon-btn { background: rgba(255,255,255,0.18); padding: 6px 10px; font-size: 0.95rem; }
-    button.secondary { background: var(--border); color: var(--text); }
-    button.danger { background: var(--danger); color: #fff; }
-    .container { padding: 14px; max-width: 900px; width: 100%; margin: 0 auto; flex: 1; }
-    .hidden { display: none !important; }
-    .search-bar { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--paper); color: var(--text); font-size: 0.95rem; margin-bottom: 14px; }
-    .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-    .book-card {
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
-    }
-    .book-cover {
-      height: 85px;
-      padding: 10px;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      cursor: pointer;
-    }
-    .book-title { font-weight: bold; font-size: 1rem; word-break: break-word; }
-    .book-meta { font-size: 0.8rem; opacity: 0.9; }
-    .book-actions { display: flex; justify-content: space-around; padding: 6px; background: var(--paper); border-top: 1px solid var(--border); }
-    .book-actions button { background: transparent; color: var(--text); padding: 4px 8px; font-size: 0.85rem; }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 10px;
-    }
-    .toolbar button { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 9px; font-size: 0.85rem; }
-    .page-title-input {
-      width: 100%;
-      font-size: 1.15rem;
-      font-weight: bold;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--paper);
-      color: var(--text);
-      margin-bottom: 8px;
-    }
-    textarea#editor {
-      width: 100%;
-      min-height: 55vh;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--paper);
-      color: var(--text);
-      line-height: 1.75;
-      font-size: 18px;
-      resize: vertical;
-      outline: none;
-    }
-    .status-bar { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-top: 6px; padding: 0 4px; }
-    .drawer {
-      position: fixed;
-      top: 0; right: 0; bottom: 0;
-      width: 280px;
-      max-width: 85vw;
-      background: var(--paper);
-      border-left: 1px solid var(--border);
-      box-shadow: -4px 0 12px rgba(0,0,0,0.2);
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      padding: 12px;
-    }
-    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
-    .page-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .page-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      cursor: pointer;
-    }
-    .page-item.active { border-color: var(--accent); font-weight: bold; }
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
-    }
-    .modal {
-      background: var(--paper); color: var(--text);
-      border-radius: 12px; padding: 16px; width: 100%; max-width: 380px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-    }
-    .modal h3 { margin-top: 0; }
-    .modal input, .modal select {
-      width: 100%; padding: 9px 10px; margin-bottom: 10px;
-      border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
-    }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-    .color-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
-    .color-dot.selected { border-color: var(--text); transform: scale(1.1); }
-    .toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: #222; color: #fff; padding: 8px 16px; border-radius: 20px;
-      font-size: 0.85rem; z-index: 60; opacity: 0.95;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#5c4033">
+<title>كتابي - الدفتر الرقمي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f5efe6;--paper:#fffdf9;--text:#2c221e;--muted:#6f5e53;--accent:#5c4033;--accent-light:#8b654d;--border:#dfd3c3;--danger:#b83227;--star:#d49b00}
+body.theme-dark{--bg:#1a1816;--paper:#24211e;--text:#f0e6d8;--muted:#a69a8d;--accent:#c59b76;--accent-light:#a37c59;--border:#3d3630}
+body.theme-white{--bg:#f3f4f6;--paper:#fff;--text:#111827;--muted:#6b7280;--accent:#2563eb;--accent-light:#3b82f6;--border:#e5e7eb}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--accent);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 7px #0002;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center}
+button{border:0;border-radius:9px;padding:9px 12px;cursor:pointer;font-size:.9rem;background:var(--accent-light);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}button:active{opacity:.78}
+button.icon-btn{background:#ffffff25;padding:7px 10px}button.secondary{background:var(--border);color:var(--text)}button.danger{background:var(--danger);color:#fff}
+.container{padding:14px;max-width:960px;width:100%;margin:0 auto;flex:1}.hidden{display:none!important}
+.search-bar{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--paper);color:var(--text);font-size:1rem;margin-bottom:14px}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.book-card{background:var(--paper);border:1px solid var(--border);border-radius:13px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 9px #0000000c}
+.book-cover{min-height:100px;padding:12px;color:white;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.book-title{font-weight:800;font-size:1rem;overflow-wrap:anywhere}.book-meta{font-size:.8rem;opacity:.9}
+.book-actions{display:flex;justify-content:space-around;padding:7px;border-top:1px solid var(--border)}
+.book-actions button{background:transparent;color:var(--text);padding:4px 10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;background:var(--paper);border:1px solid var(--border);border-radius:11px;padding:8px;margin-bottom:10px}
+.toolbar button{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:7px 9px;font-size:.84rem}
+.page-title-input{width:100%;font-size:1.12rem;font-weight:bold;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--text);margin-bottom:8px}
+textarea#editor{width:100%;min-height:55vh;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--paper);color:var(--text);line-height:1.9;font-size:18px;resize:vertical;outline:none}
+.status-bar{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted);margin-top:7px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:290px;max-width:88vw;background:var(--paper);border-left:1px solid var(--border);box-shadow:-4px 0 12px #0003;z-index:40;display:flex;flex-direction:column;padding:12px}
+.drawer-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:9px;margin-bottom:10px}
+.page-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.page-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg)}
+.page-item.active{border-color:var(--accent);font-weight:bold}
+.modal-bg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50;padding:12px;overflow:auto}
+.modal{background:var(--paper);color:var(--text);border-radius:14px;padding:16px;width:100%;max-width:400px;box-shadow:0 10px 25px #0004;margin:auto}
+.modal h3{margin:0 0 14px}.modal input,.modal select{width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.color-row{display:flex;gap:9px;margin-bottom:12px;flex-wrap:wrap}
+.color-dot{width:29px;height:29px;border-radius:50%;cursor:pointer;border:2px solid transparent}.color-dot.selected{border-color:var(--text);transform:scale(1.1)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:9px 17px;border-radius:22px;font-size:.86rem;z-index:120;box-shadow:0 3px 12px #0004}
+.pdf-section{border-top:1px solid var(--border);margin-top:20px;padding-top:16px}
+.pdf-row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.pdf-actions{display:flex;gap:5px;flex-wrap:wrap}.pdf-actions button{padding:7px 9px}
+.pdf-modal{z-index:80;align-items:flex-start;overflow:auto}.pdf-modal-box{max-width:1000px;width:100%;margin:4px auto;padding:12px}
+.pdf-top{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:var(--paper);padding:5px 0;z-index:3}
+.pdf-controls{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+.pdf-controls button{min-width:42px}.pdf-mode{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.pdf-mode button.active{outline:2px solid var(--accent);font-weight:bold}
+#pdfCanvasWrap{width:100%;overflow:auto;text-align:center;background:#777;border-radius:10px;padding:8px;min-height:220px;touch-action:pan-y}
+#pdfCanvas{display:block;margin:0 auto;max-width:100%;height:auto;background:white;box-shadow:0 2px 12px #0004}
+#pdfScrollPages{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.pdf-page-canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 12px #0005}
+.pdf-page-label{color:white;font-size:.8rem;padding:4px}
+.pdf-hint{font-size:.82rem;color:var(--muted);text-align:center;min-height:20px}
+@media(min-width:700px){.container{padding:20px}.book-cover{min-height:115px}}
+</style>
 </head>
 <body>
+<div id="libraryView">
+<header><h1>📚 مكتبة كتابي</h1><div style="display:flex;gap:6px"><button class="icon-btn" onclick="openTrash()" title="سلة المحذوفات">🗑</button><button class="icon-btn" onclick="openSettings()" title="الإعدادات">⚙️</button></div></header>
+<div class="container">
+<input id="globalSearch" class="search-bar" placeholder="🔍 ابحث في جميع الكتب والصفحات..." oninput="renderLibrary()">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>الكتب (<span id="booksCount">0</span>)</strong><button onclick="openBookModal()">＋ كتاب جديد</button></div>
+<div id="booksGrid" class="books-grid"></div><div id="searchResults" class="hidden" style="margin-top:14px"></div>
+<section class="pdf-section" id="pdfLibrarySection">
+<div class="pdf-row"><strong>📚 مكتبة ملفات PDF</strong><button onclick="document.getElementById('pdfInput').click()">＋ إضافة PDF</button><input id="pdfInput" class="hidden" type="file" accept="application/pdf,.pdf" multiple onchange="importPDFs(event)"></div>
+<div id="pdfList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>
+</section>
+</div></div>
 
-  <!-- Library View -->
-  <div id="libraryView">
-    <header>
-      <h1>📚 مكتبة كتابي</h1>
-      <div style="display:flex; gap:6px;">
-        <button class="icon-btn" onclick="openTrash()" title="سلة المحذوفات">🗑</button>
-        <button class="icon-btn" onclick="openSettings()" title="الإعدادات والنسخ الاحتياطي">⚙️</button>
-      </div>
-    </header>
-    <div class="container">
-      <input type="text" id="globalSearch" class="search-bar" placeholder="🔍 ابحث في جميع الكتب والصفحات..." oninput="renderLibrary()">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <strong>الكتب (<span id="booksCount">0</span>)</strong>
-        <button onclick="openBookModal()">+ كتاب جديد</button>
-      </div>
-      <div id="booksGrid" class="books-grid"></div>
-      <div id="searchResults" class="hidden" style="margin-top:14px;"></div>
-    </div>
-  </div>
+<div id="editorView" class="hidden">
+<header><button class="icon-btn" onclick="goBackToLibrary()">➜ رجوع</button><h1 id="currentBookTitle">الكتاب</h1><div style="display:flex;gap:5px"><button class="icon-btn" id="favBtn" onclick="toggleFavorite()">☆</button><button class="icon-btn" onclick="toggleReadMode()">👁</button><button class="icon-btn" onclick="openDrawer()">☰</button></div></header>
+<div class="container">
+<input id="pageTitleInput" class="page-title-input" placeholder="عنوان الصفحة..." oninput="saveCurrentPage()">
+<div id="editorToolbar" class="toolbar">
+<button onclick="doCut()">✂️ قص</button><button onclick="doCopy()">📋 نسخ</button><button onclick="doPaste()">📥 لصق</button><button onclick="doSelectAll()">⬜ تحديد الكل</button><button onclick="doUndo()">↩️ تراجع</button><button onclick="doClear()">🧹 مسح</button><button onclick="insertDateTime()">🕒 التاريخ والوقت</button><button onclick="changeFont(2)">أ+</button><button onclick="changeFont(-2)">أ-</button><button onclick="exportCurrentPage()">📤 تصدير</button>
+</div>
+<textarea id="editor" placeholder="ابدأ الكتابة هنا..." oninput="saveCurrentPage()"></textarea>
+<div class="status-bar"><span id="wordCount">0 كلمة | 0 حرف</span><span id="saveStatus">تم الحفظ تلقائياً</span></div>
+</div></div>
 
-  <!-- Editor View -->
-  <div id="editorView" class="hidden">
-    <header>
-      <button class="icon-btn" onclick="goBackToLibrary()">➜ رجوع</button>
-      <h1 id="currentBookTitle">الكتاب</h1>
-      <div style="display:flex; gap:6px;">
-        <button class="icon-btn" id="favBtn" onclick="toggleFavorite()" title="تثبيت في المفضلة">☆</button>
-        <button class="icon-btn" id="readModeBtn" onclick="toggleReadMode()" title="وضع القراءة فقط">👁</button>
-        <button class="icon-btn" onclick="openDrawer()" title="فهرس الصفحات">☰</button>
-      </div>
-    </header>
-    <div class="container">
-      <input type="text" id="pageTitleInput" class="page-title-input" placeholder="عنوان الصفحة..." oninput="saveCurrentPage()">
-      <div id="editorToolbar" class="toolbar">
-        <button onclick="doCut()">✂️ قص</button>
-        <button onclick="doCopy()">📋 نسخ</button>
-        <button onclick="doPaste()">📥 لصق</button>
-        <button onclick="doSelectAll()">⬜ تحديد الكل</button>
-        <button onclick="doUndo()">↩️ تراجع</button>
-        <button onclick="doClear()">🧹 مسح</button>
-        <button onclick="insertDateTime()">🕒 التاريخ والوقت</button>
-        <button onclick="changeFont(2)">أ+</button>
-        <button onclick="changeFont(-2)">أ-</button>
-        <button onclick="exportCurrentPage()">📤 تصدير/مشاركة</button>
-      </div>
-      <textarea id="editor" placeholder="ابدأ الكتابة هنا..." oninput="saveCurrentPage()"></textarea>
-      <div class="status-bar">
-        <span id="wordCount">0 كلمة | 0 حرف</span>
-        <span id="saveStatus">تم الحفظ تلقائياً</span>
-      </div>
-    </div>
-  </div>
+<div id="pagesDrawer" class="drawer hidden"><div class="drawer-header"><strong>📑 فهرس الصفحات</strong><button class="secondary" onclick="closeDrawer()">✕</button></div><button style="margin-bottom:10px" onclick="addNewPage()">＋ صفحة جديدة</button><div id="pageList" class="page-list"></div></div>
 
-  <!-- Pages Drawer -->
-  <div id="pagesDrawer" class="drawer hidden">
-    <div class="drawer-header">
-      <strong>📑 فهرس الصفحات</strong>
-      <button class="secondary" onclick="closeDrawer()">✕</button>
-    </div>
-    <button style="margin-bottom:10px;" onclick="addNewPage()">+ صفحة جديدة</button>
-    <div id="pageList" class="page-list"></div>
-  </div>
+<div id="bookModal" class="modal-bg hidden"><div class="modal"><h3 id="bookModalTitle">كتاب جديد</h3><input id="bookNameInput" placeholder="اسم الكتاب..."><div style="margin-bottom:6px;font-size:.85rem">لون الغلاف:</div><div class="color-row" id="colorPalette"></div><div class="modal-actions"><button class="secondary" onclick="closeBookModal()">إلغاء</button><button onclick="saveBookModal()">حفظ</button></div></div></div>
 
-  <!-- Book Modal -->
-  <div id="bookModal" class="modal-bg hidden">
-    <div class="modal">
-      <h3 id="bookModalTitle">كتاب جديد</h3>
-      <input type="text" id="bookNameInput" placeholder="اسم الكتاب...">
-      <div style="margin-bottom:6px; font-size:0.85rem;">لون الغلاف:</div>
-      <div class="color-row" id="colorPalette"></div>
-      <div class="modal-actions">
-        <button class="secondary" onclick="closeBookModal()">إلغاء</button>
-        <button onclick="saveBookModal()">حفظ</button>
-      </div>
-    </div>
-  </div>
+<div id="settingsModal" class="modal-bg hidden"><div class="modal"><h3>⚙️ الإعدادات والأمان</h3><label>المظهر:</label><select id="themeSelect" onchange="changeTheme(this.value)"><option value="paper">ورقي دافئ</option><option value="dark">ليلي داكن</option><option value="white">أبيض ناصع</option></select><div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"><button onclick="backupData()">💾 حفظ نسخة احتياطية (JSON)</button><button class="secondary" onclick="document.getElementById('restoreInput').click()">📂 استرجاع نسخة احتياطية</button><input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreData(event)"><button class="secondary" onclick="setupPin()">🔒 تعيين / تغيير الرقم السري</button></div><div class="modal-actions"><button onclick="closeModal('settingsModal')">إغلاق</button></div></div></div>
 
-  <!-- Settings Modal -->
-  <div id="settingsModal" class="modal-bg hidden">
-    <div class="modal">
-      <h3>⚙️ الإعدادات والأمان</h3>
-      <div style="margin-bottom:12px;">
-        <label>المظهر:</label>
-        <select id="themeSelect" onchange="changeTheme(this.value)">
-          <option value="paper">ورقي دافئ (افتراضي)</option>
-          <option value="dark">ليلي داكن</option>
-          <option value="white">أبيض ناصع</option>
-        </select>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
-        <button onclick="backupData()">💾 حفظ نسخة احتياطية (JSON)</button>
-        <button class="secondary" onclick="document.getElementById('restoreInput').click()">📂 استرجاع نسخة احتياطية</button>
-        <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreData(event)">
-        <button class="secondary" onclick="setupPin()">🔒 تعيين / تغيير الرقم السري (PIN)</button>
-      </div>
-      <div class="modal-actions">
-        <button onclick="closeModal('settingsModal')">إغلاق</button>
-      </div>
-    </div>
-  </div>
+<div id="pdfViewerModal" class="modal-bg pdf-modal hidden">
+<div class="modal pdf-modal-box">
+<div class="pdf-top"><strong id="pdfViewerTitle">قارئ PDF</strong><button class="secondary" onclick="closePDFViewer()">إغلاق</button></div>
+<div class="pdf-mode"><button id="pdfVerticalBtn" class="active" onclick="setPDFMode('vertical')">☷ التمرير العمودي</button><button id="pdfPaperBtn" onclick="setPDFMode('paper')">📖 الكتاب الورقي</button></div>
+<div class="pdf-controls">
+<button class="secondary" onclick="zoomPDF(-0.15)">−</button><span id="pdfZoomStatus">100%</span><button class="secondary" onclick="zoomPDF(0.15)">＋</button>
+<button class="secondary" onclick="fitPDFWidth()">ملاءمة الشاشة</button>
+</div>
+<div id="pdfPaperControls" class="pdf-controls hidden"><button id="pdfPrevBtn" onclick="changePDFPage(-1)">السابق</button><span id="pdfPageStatus">صفحة 1</span><button id="pdfNextBtn" onclick="changePDFPage(1)">التالي</button></div>
+<div id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas><div id="pdfScrollPages" class="hidden"></div></div>
+<p id="pdfViewerMessage" class="pdf-hint">يُحفظ موضع القراءة تلقائياً.</p>
+</div></div>
 
+<div id="trashModal" class="modal-bg hidden"><div class="modal"><h3>🗑 سلة المحذوفات</h3><div id="trashList" style="max-height:240px;overflow-y:auto;margin-bottom:12px"></div><div class="modal-actions"><button class="danger" onclick="emptyTrash()">إفراغ السلة</button><button class="secondary" onclick="closeModal('trashModal')">إغلاق</button></div></div></div>
+<div id="pinOverlay" class="modal-bg hidden" style="z-index:110"><div class="modal" style="text-align:center"><h3>🔒 التطبيق مقفل</h3><input type="password" id="pinInput" maxlength="4" placeholder="أدخل الرقم السري" style="text-align:center;font-size:1.2rem;letter-spacing:4px"><button style="width:100%" onclick="checkPin()">دخول</button></div></div>
+<div id="toast" class="toast hidden"></div>
 
-  <!-- PDF Library -->
-  <div class="container" id="pdfLibrarySection" style="border-top:1px solid var(--border); margin-top:18px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <strong>📚 مكتبة ملفات PDF</strong>
-      <button onclick="document.getElementById('pdfInput').click()">＋ إضافة PDF</button>
-      <input id="pdfInput" class="hidden" type="file" accept="application/pdf,.pdf" multiple onchange="importPDFs(event)">
-    </div>
-    <div id="pdfList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
-  </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+'use strict';
+const STORAGE_KEY='kitabi_app_data_v2';
+const COLORS=['#5c4033','#2e5c4e','#2c4a70','#703030','#5b3b6b','#8c5a2b'];
+let data={books:[],trash:[],theme:'paper',fontSize:18,pin:''};
+let currentBookId=null,currentPageId=null,editingBookId=null,selectedColor=COLORS[0],readOnlyMode=false;
+function byId(id){return document.getElementById(id)}
+function showToast(msg){const t=byId('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.add('hidden'),2200)}
+function escapeHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function saveData(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){showToast('مساحة التخزين ممتلئة؛ صدّر نسخة احتياطية');}}
+function applyTheme(t){document.body.className=t==='paper'?'':'theme-'+t}
+function changeTheme(t){data.theme=t;applyTheme(t);saveData()}
+function loadData(){
+ try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);data=Object.assign(data,parsed);}}catch(e){showToast('تعذر قراءة بعض بيانات الكتب');}
+ data.books=Array.isArray(data.books)?data.books:[];data.trash=Array.isArray(data.trash)?data.trash:[];
+ data.books.forEach(b=>{if(!Array.isArray(b.pages))b.pages=[];b.pages.forEach(p=>{p.title=p.title??'';p.content=p.content??'';});});
+ if(!data.books.length){data.books.push({id:'b_'+Date.now(),title:'كتابي الأول',color:COLORS[0],pages:[{id:'p_'+Date.now(),title:'صفحة البداية',content:'مرحباً بك في تطبيق كتابي!',fav:false,updated:Date.now()}]});saveData();}
+ applyTheme(data.theme||'paper');byId('themeSelect').value=data.theme||'paper';byId('editor').style.fontSize=(data.fontSize||18)+'px';
+ if(data.pin)byId('pinOverlay').classList.remove('hidden');renderLibrary();
+}
+function renderLibrary(){
+ const q=byId('globalSearch').value.trim().toLowerCase(),grid=byId('booksGrid'),sr=byId('searchResults');
+ byId('booksCount').textContent=data.books.length;grid.innerHTML='';
+ data.books.forEach(book=>{const card=document.createElement('div');card.className='book-card';
+ const cover=document.createElement('div');cover.className='book-cover';cover.style.background=book.color||COLORS[0];cover.innerHTML='<div class="book-title">'+escapeHtml(book.title)+'</div><div class="book-meta">'+book.pages.length+' صفحة</div>';cover.onclick=()=>openBook(book.id);
+ const actions=document.createElement('div');actions.className='book-actions';
+ const edit=document.createElement('button');edit.textContent='✏️';edit.onclick=()=>openBookModal(book.id);
+ const del=document.createElement('button');del.textContent='🗑';del.onclick=()=>deleteBook(book.id);actions.append(edit,del);card.append(cover,actions);grid.append(card);});
+ if(q){sr.classList.remove('hidden');let hits=[];data.books.forEach(b=>b.pages.forEach(p=>{if(String(p.title).toLowerCase().includes(q)||String(p.content).toLowerCase().includes(q)||String(b.title).toLowerCase().includes(q))hits.push({b,p})}));
+ sr.innerHTML='<h4>نتائج البحث:</h4>';if(!hits.length)sr.innerHTML+='<p>لا توجد نتائج مطابقة.</p>';hits.forEach(({b,p})=>{const el=document.createElement('div');el.className='page-item';el.textContent=(p.title||'بدون عنوان')+' — '+b.title;el.onclick=()=>openBook(b.id,p.id);sr.append(el);});
+ }else sr.classList.add('hidden');
+}
+function openBookModal(id=null){editingBookId=id;const b=id?data.books.find(x=>x.id===id):null;byId('bookModalTitle').textContent=b?'تعديل الكتاب':'كتاب جديد';byId('bookNameInput').value=b?b.title:'';selectedColor=b?.color||COLORS[0];const pal=byId('colorPalette');pal.innerHTML='';COLORS.forEach(c=>{const d=document.createElement('div');d.className='color-dot'+(c===selectedColor?' selected':'');d.style.background=c;d.onclick=()=>{selectedColor=c;openBookModal(editingBookId)};pal.append(d)});byId('bookModal').classList.remove('hidden')}
+function closeBookModal(){byId('bookModal').classList.add('hidden')}function closeModal(id){byId(id).classList.add('hidden')}
+function saveBookModal(){const name=byId('bookNameInput').value.trim();if(!name)return showToast('اكتب اسم الكتاب');if(editingBookId){const b=data.books.find(x=>x.id===editingBookId);if(b){b.title=name;b.color=selectedColor}}else data.books.push({id:'b_'+Date.now(),title:name,color:selectedColor,pages:[{id:'p_'+Date.now(),title:'صفحة 1',content:'',fav:false,updated:Date.now()}]});saveData();closeBookModal();renderLibrary()}
+function deleteBook(id){if(!confirm('نقل هذا الكتاب إلى سلة المحذوفات؟'))return;const i=data.books.findIndex(x=>x.id===id);if(i>=0){data.trash.push({type:'book',item:data.books.splice(i,1)[0],deletedAt:Date.now()});saveData();renderLibrary();showToast('تم النقل إلى السلة')}}
+function openBook(id,pageId=null){const b=data.books.find(x=>x.id===id);if(!b)return;if(!b.pages.length)b.pages.push({id:'p_'+Date.now(),title:'صفحة 1',content:'',fav:false});currentBookId=id;currentPageId=pageId||b.pages[0].id;byId('libraryView').classList.add('hidden');byId('editorView').classList.remove('hidden');byId('currentBookTitle').textContent=b.title;loadCurrentPage()}
+function goBackToLibrary(){closeDrawer();byId('editorView').classList.add('hidden');byId('libraryView').classList.remove('hidden');renderLibrary()}
+function getCurrentBook(){return data.books.find(x=>x.id===currentBookId)}function getCurrentPage(){return getCurrentBook()?.pages.find(x=>x.id===currentPageId)}
+function loadCurrentPage(){const p=getCurrentPage();if(!p)return;byId('pageTitleInput').value=p.title;byId('editor').value=p.content;byId('favBtn').textContent=p.fav?'⭐':'☆';updateWordCount()}
+function saveCurrentPage(){const p=getCurrentPage();if(!p)return;p.title=byId('pageTitleInput').value;p.content=byId('editor').value;p.updated=Date.now();saveData();updateWordCount();byId('saveStatus').textContent='تم الحفظ تلقائياً'}
+function updateWordCount(){const t=byId('editor').value.trim();byId('wordCount').textContent=(t?t.split(/\s+/).length:0)+' كلمة | '+t.length+' حرف'}
+function toggleFavorite(){const p=getCurrentPage();if(!p)return;p.fav=!p.fav;byId('favBtn').textContent=p.fav?'⭐':'☆';saveData();showToast(p.fav?'تم التثبيت في المفضلة':'تمت الإزالة')}
+function toggleReadMode(){readOnlyMode=!readOnlyMode;byId('editor').readOnly=readOnlyMode;byId('pageTitleInput').readOnly=readOnlyMode;byId('editorToolbar').classList.toggle('hidden',readOnlyMode);showToast(readOnlyMode?'وضع القراءة فقط':'وضع التحرير')}
+function openDrawer(){renderDrawer();byId('pagesDrawer').classList.remove('hidden')}function closeDrawer(){byId('pagesDrawer').classList.add('hidden')}
+function renderDrawer(){const b=getCurrentBook();if(!b)return;const list=byId('pageList');list.innerHTML='';[...b.pages].sort((a,c)=>(c.fav?1:0)-(a.fav?1:0)).forEach(p=>{const row=document.createElement('div');row.className='page-item'+(p.id===currentPageId?' active':'');const label=document.createElement('div');label.style.flex='1';label.textContent=(p.fav?'⭐ ':'')+(p.title||'بدون عنوان');label.onclick=()=>{currentPageId=p.id;loadCurrentPage();closeDrawer()};const acts=document.createElement('div');acts.style.display='flex';acts.style.gap='4px';const ren=document.createElement('button');ren.className='secondary';ren.textContent='✏️';ren.onclick=()=>renamePage(p.id);const del=document.createElement('button');del.className='danger';del.textContent='🗑';del.onclick=()=>deletePage(p.id);acts.append(ren,del);row.append(label,acts);list.append(row)})}
+function addNewPage(){const b=getCurrentBook();if(!b)return;const p={id:'p_'+Date.now(),title:'صفحة '+(b.pages.length+1),content:'',fav:false,updated:Date.now()};b.pages.push(p);currentPageId=p.id;saveData();loadCurrentPage();renderDrawer()}
+function renamePage(id){const b=getCurrentBook(),p=b?.pages.find(x=>x.id===id);if(!p)return;const n=prompt('أدخل الاسم الجديد للصفحة:',p.title);if(n&&n.trim()){p.title=n.trim();saveData();if(currentPageId===id)loadCurrentPage();renderDrawer()}}
+function deletePage(id){const b=getCurrentBook();if(!b||!confirm('نقل الصفحة إلى سلة المحذوفات؟'))return;const i=b.pages.findIndex(x=>x.id===id);if(i<0)return;const p=b.pages.splice(i,1)[0];data.trash.push({type:'page',bookId:b.id,bookTitle:b.title,item:p,deletedAt:Date.now()});if(!b.pages.length)b.pages.push({id:'p_'+Date.now(),title:'صفحة 1',content:'',fav:false});currentPageId=b.pages[0].id;saveData();loadCurrentPage();renderDrawer()}
+function doSelectAll(){byId('editor').focus();byId('editor').select()}
+async function doCopy(){const e=byId('editor'),s=e.value.substring(e.selectionStart,e.selectionEnd)||e.value;try{await navigator.clipboard.writeText(s);showToast('تم النسخ')}catch{e.select();document.execCommand('copy');showToast('تم النسخ')}}
+async function doCut(){const e=byId('editor'),s=e.selectionStart,z=e.selectionEnd;if(s===z)return showToast('حدد نصاً للقص');try{await navigator.clipboard.writeText(e.value.slice(s,z))}catch{}e.value=e.value.slice(0,s)+e.value.slice(z);saveCurrentPage();showToast('تم القص')}
+async function doPaste(){const e=byId('editor');try{const t=await navigator.clipboard.readText(),s=e.selectionStart,z=e.selectionEnd;e.value=e.value.slice(0,s)+t+e.value.slice(z);saveCurrentPage();showToast('تم اللصق')}catch{showToast('اضغط مطولاً داخل النص للصق')}}
+function doUndo(){document.execCommand('undo');saveCurrentPage()}function doClear(){if(confirm('مسح محتوى هذه الصفحة؟')){byId('editor').value='';saveCurrentPage()}}
+function insertDateTime(){const e=byId('editor'),s=e.selectionStart,t=' ['+new Date().toLocaleString('ar-IQ')+'] ';e.value=e.value.slice(0,s)+t+e.value.slice(s);saveCurrentPage()}
+function changeFont(d){data.fontSize=Math.min(34,Math.max(12,(data.fontSize||18)+d));byId('editor').style.fontSize=data.fontSize+'px';saveData()}
+function exportCurrentPage(){const p=getCurrentPage();if(!p)return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([p.title+'\n\n'+p.content],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=(p.title||'page')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);showToast('تم تصدير الصفحة')}
+function openSettings(){byId('settingsModal').classList.remove('hidden')}
+function backupData(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='kitabi-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);showToast('تم حفظ النسخة الاحتياطية')}
+function restoreData(ev){const f=ev.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{const x=JSON.parse(e.target.result);if(!Array.isArray(x.books))throw Error();if(!confirm('سيتم استبدال بيانات الكتب الحالية بالنسخة الاحتياطية. هل تريد المتابعة؟'))return;data=Object.assign({books:[],trash:[],theme:'paper',fontSize:18,pin:''},x);saveData();loadData();closeModal('settingsModal');showToast('تم استرجاع البيانات')}catch{showToast('ملف النسخة الاحتياطية غير صالح')} };r.readAsText(f);ev.target.value=''}
+function setupPin(){const p=prompt('أدخل رقماً سرياً من 4 أرقام (فارغ لإلغاء القفل):',data.pin||'');if(p===null)return;if(p.trim()&&!/^\d{4}$/.test(p.trim()))return showToast('يجب أن يكون الرقم 4 أرقام');data.pin=p.trim();saveData();showToast(data.pin?'تم تفعيل القفل':'تم إلغاء القفل')}
+function checkPin(){if(byId('pinInput').value.trim()===data.pin){byId('pinOverlay').classList.add('hidden');byId('pinInput').value=''}else showToast('الرقم السري غير صحيح')}
+function openTrash(){const l=byId('trashList');l.innerHTML='';if(!data.trash.length)l.textContent='سلة المحذوفات فارغة.';data.trash.forEach((e,i)=>{const row=document.createElement('div');row.className='page-item';row.style.marginBottom='6px';const label=document.createElement('span');label.textContent=(e.type==='book'?'📘 كتاب: ':'📄 صفحة: ')+(e.item?.title||'بدون عنوان');const btn=document.createElement('button');btn.textContent='استرجاع';btn.onclick=()=>restoreTrash(i);row.append(label,btn);l.append(row)});byId('trashModal').classList.remove('hidden')}
+function restoreTrash(i){const e=data.trash.splice(i,1)[0];if(e.type==='book')data.books.push(e.item);else{let b=data.books.find(x=>x.id===e.bookId);if(!b){b={id:e.bookId,title:e.bookTitle||'كتاب مسترجع',color:COLORS[0],pages:[]};data.books.push(b)}b.pages.push(e.item)}saveData();openTrash();renderLibrary();showToast('تم الاسترجاع')}
+function emptyTrash(){if(confirm('إفراغ السلة نهائياً؟')){data.trash=[];saveData();openTrash()}}
 
-  <div id="pdfViewerModal" class="modal-bg hidden" style="z-index:80;align-items:flex-start;overflow:auto;">
-    <div class="modal" style="max-width:900px;margin:10px auto;width:100%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <strong id="pdfViewerTitle">قارئ PDF</strong>
-        <button class="secondary" onclick="closePDFViewer()">إغلاق</button>
-      </div>
-      <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap;">
-        <button id="pdfPrevBtn" onclick="changePDFPage(-1)">السابق</button>
-        <span id="pdfPageStatus">صفحة 1</span>
-        <button id="pdfNextBtn" onclick="changePDFPage(1)">التالي</button>
-      </div>
-      <div id="pdfCanvasWrap" style="width:100%;overflow:auto;text-align:center;background:#777;border-radius:8px;padding:6px;min-height:220px;">
-        <canvas id="pdfCanvas" style="max-width:100%;height:auto;background:white;"></canvas>
-      </div>
-      <p id="pdfViewerMessage" style="font-size:.85rem;color:var(--muted);text-align:center;"></p>
-    </div>
-  </div>
+/* PDF database: keep the existing database name, object-store name and records intact. */
+const PDF_DB_NAME='kitabi_pdf_library_v1',PDF_STORE='pdfFiles';
+let currentPDF=null,currentPDFPage=1,currentPDFUrl=null,pdfRenderTask=null,pdfMode='vertical',pdfZoom=1,pdfLoadToken=0,pdfResizeTimer=null;
+function openPDFDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PDF_DB_NAME,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(PDF_STORE))db.createObjectStore(PDF_STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function pdfDB(action,value){const db=await openPDFDatabase();return new Promise((resolve,reject)=>{let result;const tx=db.transaction(PDF_STORE,action==='get'||action==='all'?'readonly':'readwrite'),store=tx.objectStore(PDF_STORE);let req;if(action==='put')req=store.put(value);else if(action==='get')req=store.get(value);else if(action==='delete')req=store.delete(value);else req=store.getAll();if(req){req.onsuccess=()=>{result=req.result};req.onerror=()=>reject(req.error)}tx.oncomplete=()=>{db.close();resolve(result)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error)}})}
+async function importPDFs(ev){const files=Array.from(ev.target.files||[]);if(!files.length)return;try{for(const f of files){if(f.type!=='application/pdf'&&!f.name.toLowerCase().endsWith('.pdf'))continue;await pdfDB('put',{id:'pdf_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),name:f.name,blob:f,size:f.size,addedAt:Date.now(),lastPage:1})}await renderPDFList();showToast('تمت إضافة ملفات PDF')}catch(e){showToast('تعذرت الإضافة؛ تحقق من مساحة التخزين')}ev.target.value=''}
+async function renderPDFList(){const list=byId('pdfList');try{const items=await pdfDB('all');list.innerHTML='';if(!items.length){list.innerHTML='<p style="color:var(--muted)">لا توجد ملفات PDF بعد.</p>';return}items.sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).forEach(item=>{const row=document.createElement('div');row.className='page-item';const info=document.createElement('div');info.style.cssText='flex:1;min-width:0';const n=document.createElement('strong');n.textContent=item.name;const m=document.createElement('div');m.style.cssText='font-size:.78rem;color:var(--muted)';m.textContent=((item.size||0)/1048576).toFixed(2)+' MB';info.append(n,m);const acts=document.createElement('div');acts.className='pdf-actions';const open=document.createElement('button');open.textContent='فتح';open.onclick=()=>openPDF(item.id);const ren=document.createElement('button');ren.className='secondary';ren.textContent='✏️';ren.onclick=()=>renamePDF(item.id);const del=document.createElement('button');del.className='danger';del.textContent='🗑';del.onclick=()=>deletePDF(item.id);acts.append(open,ren,del);row.append(info,acts);list.append(row)})}catch(e){list.textContent='تعذر تحميل مكتبة PDF.'}}
+async function renamePDF(id){const item=await pdfDB('get',id);if(!item)return;const n=prompt('اكتب الاسم الجديد للملف:',item.name);if(n&&n.trim()){item.name=n.trim().toLowerCase().endsWith('.pdf')?n.trim():n.trim()+'.pdf';await pdfDB('put',item);renderPDFList()}}
+async function deletePDF(id){if(!confirm('هل تريد حذف ملف PDF نهائياً؟'))return;await pdfDB('delete',id);await renderPDFList();showToast('تم حذف ملف PDF')}
+async function openPDF(id){
+ try{
+  if(!window.pdfjsLib){alert('تعذر تحميل قارئ PDF. تحقق من اتصال الإنترنت.');return}
+  const item=await pdfDB('get',id);if(!item)return;
+  pdfLoadToken++;const token=pdfLoadToken;cancelPDFRender();if(currentPDFUrl)URL.revokeObjectURL(currentPDFUrl);
+  currentPDF=item;currentPDFPage=Math.max(1,Number(item.lastPage)||1);pdfZoom=Math.max(.6,Math.min(2.5,Number(item.zoom)||1));pdfMode=item.viewMode==='paper'?'paper':'vertical';
+  currentPDFUrl=URL.createObjectURL(item.blob);
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  byId('pdfViewerTitle').textContent=item.name;byId('pdfViewerMessage').textContent='جارٍ تحميل الملف...';byId('pdfViewerModal').classList.remove('hidden');updatePDFModeUI();
+  const task=pdfjsLib.getDocument({url:currentPDFUrl});const doc=await task.promise;if(token!==pdfLoadToken)return;
+  currentPDF.document=doc;if(currentPDFPage>doc.numPages)currentPDFPage=1;
+  if(pdfMode==='paper')await renderPDFPage(token);else await renderPDFContinuous(token);
+ }catch(err){console.error(err);byId('pdfViewerMessage').textContent='تعذر فتح الملف. تحقق من سلامة ملف PDF واتصال الإنترنت.'}
+}
+function cancelPDFRender(){if(pdfRenderTask){try{pdfRenderTask.cancel()}catch(e){}pdfRenderTask=null}}
+function updatePDFModeUI(){byId('pdfVerticalBtn').classList.toggle('active',pdfMode==='vertical');byId('pdfPaperBtn').classList.toggle('active',pdfMode==='paper');byId('pdfPaperControls').classList.toggle('hidden',pdfMode!=='paper');byId('pdfCanvas').classList.toggle('hidden',pdfMode!=='paper');byId('pdfScrollPages').classList.toggle('hidden',pdfMode!=='vertical');byId('pdfZoomStatus').textContent=Math.round(pdfZoom*100)+'%'}
+function getPDFScale(page){const wrap=byId('pdfCanvasWrap'),base=page.getViewport({scale:1}),available=Math.max(260,wrap.clientWidth-24);return Math.max(.35,Math.min(3,(available/base.width)*pdfZoom))}
+async function renderCanvasPage(page,canvas,token){const dpr=Math.min(3,window.devicePixelRatio||1),scale=getPDFScale(page),viewport=page.getViewport({scale}),pixelViewport=page.getViewport({scale:scale*dpr});canvas.width=Math.ceil(pixelViewport.width);canvas.height=Math.ceil(pixelViewport.height);canvas.style.width=Math.ceil(viewport.width)+'px';canvas.style.height=Math.ceil(viewport.height)+'px';const ctx=canvas.getContext('2d',{alpha:false});ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);const task=page.render({canvasContext:ctx,viewport:pixelViewport});pdfRenderTask=task;try{await task.promise}catch(e){if(e?.name==='RenderingCancelledException')return false;throw e}if(token!==pdfLoadToken)return false;return true}
+async function renderPDFPage(token=pdfLoadToken){
+ if(!currentPDF?.document)return;cancelPDFRender();const page=await currentPDF.document.getPage(currentPDFPage);if(token!==pdfLoadToken)return;
+ const canvas=byId('pdfCanvas');const ok=await renderCanvasPage(page,canvas,token);if(!ok)return;
+ byId('pdfPageStatus').textContent='صفحة '+currentPDFPage+' من '+currentPDF.document.numPages;byId('pdfPrevBtn').disabled=currentPDFPage<=1;byId('pdfNextBtn').disabled=currentPDFPage>=currentPDF.document.numPages;
+ byId('pdfViewerMessage').textContent='يُحفظ موضع القراءة تلقائياً.';await savePDFReadingPosition();
+}
+async function renderPDFContinuous(token=pdfLoadToken){
+ if(!currentPDF?.document)return;cancelPDFRender();const holder=byId('pdfScrollPages');holder.innerHTML='';const wrap=byId('pdfCanvasWrap');wrap.scrollTop=0;
+ const total=currentPDF.document.numPages;
+ for(let n=1;n<=total;n++){
+  if(token!==pdfLoadToken)return;
+  const page=await currentPDF.document.getPage(n);if(token!==pdfLoadToken)return;
+  const label=document.createElement('div');label.className='pdf-page-label';label.textContent='صفحة '+n+' من '+total;
+  const canvas=document.createElement('canvas');canvas.className='pdf-page-canvas';holder.append(label,canvas);
+  const ok=await renderCanvasPage(page,canvas,token);if(!ok)return;
+  if(n===currentPDFPage)wrap.scrollTop=Math.max(0,label.offsetTop-wrap.offsetTop-10);
+ }
+ byId('pdfViewerMessage').textContent='مرّر للأعلى أو الأسفل للتنقل بين الصفحات. يُحفظ موضع القراءة تلقائياً.';
+}
+async function savePDFReadingPosition(){if(!currentPDF)return;currentPDF.lastPage=currentPDFPage;currentPDF.viewMode=pdfMode;currentPDF.zoom=pdfZoom;try{await pdfDB('put',currentPDF)}catch(e){console.warn('PDF position save failed',e)}}
+async function changePDFPage(delta){if(!currentPDF?.document)return;const next=currentPDFPage+delta;if(next<1||next>currentPDF.document.numPages)return;currentPDFPage=next;try{await renderPDFPage()}catch(e){if(e?.name!=='RenderingCancelledException')byId('pdfViewerMessage').textContent='تعذر عرض الصفحة.'}}
+async function setPDFMode(mode){if(!currentPDF?.document||pdfMode===mode)return;pdfMode=mode;updatePDFModeUI();byId('pdfViewerMessage').textContent='جارٍ تغيير طريقة العرض...';try{if(mode==='paper')await renderPDFPage();else await renderPDFContinuous();await savePDFReadingPosition()}catch(e){if(e?.name!=='RenderingCancelledException')byId('pdfViewerMessage').textContent='تعذر تغيير طريقة العرض.'}}
+async function zoomPDF(delta){if(!currentPDF?.document)return;pdfZoom=Math.max(.6,Math.min(2.5,Math.round((pdfZoom+delta)*100)/100));updatePDFModeUI();try{if(pdfMode==='paper')await renderPDFPage();else await renderPDFContinuous();await savePDFReadingPosition()}catch(e){if(e?.name!=='RenderingCancelledException')showToast('تعذر تغيير التكبير')}}
+async function fitPDFWidth(){pdfZoom=1;updatePDFModeUI();if(pdfMode==='paper')await renderPDFPage();else await renderPDFContinuous();await savePDFReadingPosition()}
+let pdfScrollSaveTimer=null;
+byId('pdfCanvasWrap').addEventListener('scroll',()=>{if(pdfMode!=='vertical'||!currentPDF?.document)return;clearTimeout(pdfScrollSaveTimer);pdfScrollSaveTimer=setTimeout(async()=>{const wrap=byId('pdfCanvasWrap'),labels=byId('pdfScrollPages').querySelectorAll('.pdf-page-label');let best=1;for(let i=0;i<labels.length;i++){if(labels[i].getBoundingClientRect().top>=wrap.getBoundingClientRect().top-30){best=i+1;break}best=i+1}currentPDFPage=best;await savePDFReadingPosition()},350)});
+let touchStartX=0,touchStartY=0;
+byId('pdfCanvasWrap').addEventListener('touchstart',e=>{if(pdfMode!=='paper'||!e.touches[0])return;touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY},{passive:true});
+byId('pdfCanvasWrap').addEventListener('touchend',e=>{if(pdfMode!=='paper'||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-touchStartX,dy=e.changedTouches[0].clientY-touchStartY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)changePDFPage(dx<0?1:-1)},{passive:true});
+function closePDFViewer(){pdfLoadToken++;cancelPDFRender();byId('pdfViewerModal').classList.add('hidden');if(currentPDFUrl){URL.revokeObjectURL(currentPDFUrl);currentPDFUrl=null}if(currentPDF){savePDFReadingPosition()}currentPDF=null;byId('pdfScrollPages').innerHTML=''}
+window.addEventListener('resize',()=>{if(!currentPDF?.document||byId('pdfViewerModal').classList.contains('hidden'))return;clearTimeout(pdfResizeTimer);pdfResizeTimer=setTimeout(()=>{if(!currentPDF)return;if(pdfMode==='paper')renderPDFPage().catch(()=>{});else renderPDFContinuous().catch(()=>{})},250)});
 
-  <!-- Trash Modal -->
-  <div id="trashModal" class="modal-bg hidden">
-    <div class="modal">
-      <h3>🗑 سلة المحذوفات</h3>
-      <div id="trashList" style="max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
-      <div class="modal-actions">
-        <button class="danger" onclick="emptyTrash()">إفراغ السلة</button>
-        <button class="secondary" onclick="closeModal('trashModal')">إغلاق</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PIN Lock Overlay -->
-  <div id="pinOverlay" class="modal-bg hidden" style="z-index:100;">
-    <div class="modal" style="text-align:center;">
-      <h3>🔒 التطبيق مقفل</h3>
-      <input type="password" id="pinInput" maxlength="4" placeholder="أدخل الرقم السري (4 أرقام)" style="text-align:center; font-size:1.2rem; letter-spacing:4px;">
-      <button style="width:100%;" onclick="checkPin()">دخول</button>
-    </div>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    const STORAGE_KEY = 'kitabi_app_data_v2';
-    const COLORS = ['#5c4033', '#2e5c4e', '#2c4a70', '#703030', '#5b3b6b', '#8c5a2b'];
-    let data = { books: [], trash: [], theme: 'paper', fontSize: 18, pin: '' };
-    let currentBookId = null;
-    let currentPageId = null;
-    let editingBookId = null;
-    let selectedColor = COLORS[0];
-    let readOnlyMode = false;
-
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) data = Object.assign(data, JSON.parse(raw));
-      } catch (e) {}
-      if (!data.books.length) {
-        data.books.push({
-          id: 'b_' + Date.now(),
-          title: 'كتابي الأول',
-          color: COLORS[0],
-          pages: [{ id: 'p_' + Date.now(), title: 'صفحة البداية', content: 'مرحباً بك في تطبيق كتابي!', fav: false, updated: Date.now() }]
-        });
-        saveData();
-      }
-      applyTheme(data.theme || 'paper');
-      document.getElementById('themeSelect').value = data.theme || 'paper';
-      document.getElementById('editor').style.fontSize = (data.fontSize || 18) + 'px';
-      if (data.pin) document.getElementById('pinOverlay').classList.remove('hidden');
-      renderLibrary();
-    }
-
-    function saveData() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2000);
-    }
-
-    function applyTheme(theme) {
-      document.body.className = theme === 'paper' ? '' : 'theme-' + theme;
-    }
-
-    function changeTheme(theme) {
-      data.theme = theme;
-      applyTheme(theme);
-      saveData();
-    }
-
-    function renderLibrary() {
-      const q = document.getElementById('globalSearch').value.trim().toLowerCase();
-      const grid = document.getElementById('booksGrid');
-      const sr = document.getElementById('searchResults');
-      document.getElementById('booksCount').textContent = data.books.length;
-      grid.innerHTML = '';
-
-      data.books.forEach(book => {
-        const card = document.createElement('div');
-        card.className = 'book-card';
-        card.innerHTML = `
-          <div class="book-cover" style="background:${book.color}" onclick="openBook('${book.id}')">
-            <div class="book-title">${escapeHtml(book.title)}</div>
-            <div class="book-meta">${book.pages.length} صفحة</div>
-          </div>
-          <div class="book-actions">
-            <button onclick="openBookModal('${book.id}')" title="تعديل الاسم/اللون">✏️</button>
-            <button onclick="deleteBook('${book.id}')" title="حذف الكتاب">🗑</button>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-
-      if (q) {
-        sr.classList.remove('hidden');
-        let html = '<h4>نتائج البحث:</h4>';
-        let found = 0;
-        data.books.forEach(b => {
-          b.pages.forEach(p => {
-            if (p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q) || b.title.toLowerCase().includes(q)) {
-              found++;
-              html += `<div class="page-item" onclick="openBook('${b.id}', '${p.id}')">
-                <div><strong>${escapeHtml(p.title)}</strong> <small>(${escapeHtml(b.title)})</small></div>
-              </div>`;
-            }
-          });
-        });
-        sr.innerHTML = found ? html : '<p>لا توجد نتائج مطابقة.</p>';
-      } else {
-        sr.classList.add('hidden');
-      }
-    }
-
-    function openBookModal(bookId = null) {
-      editingBookId = bookId;
-      const modal = document.getElementById('bookModal');
-      const title = document.getElementById('bookModalTitle');
-      const input = document.getElementById('bookNameInput');
-      if (bookId) {
-        const b = data.books.find(x => x.id === bookId);
-        title.textContent = 'تعديل الكتاب';
-        input.value = b.title;
-        selectedColor = b.color;
-      } else {
-        title.textContent = 'كتاب جديد';
-        input.value = '';
-        selectedColor = COLORS[0];
-      }
-      const pal = document.getElementById('colorPalette');
-      pal.innerHTML = '';
-      COLORS.forEach(c => {
-        const d = document.createElement('div');
-        d.className = 'color-dot' + (c === selectedColor ? ' selected' : '');
-        d.style.background = c;
-        d.onclick = () => { selectedColor = c; openBookModal(editingBookId); };
-        pal.appendChild(d);
-      });
-      modal.classList.remove('hidden');
-    }
-
-    function closeBookModal() { document.getElementById('bookModal').classList.add('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-    function saveBookModal() {
-      const name = document.getElementById('bookNameInput').value.trim();
-      if (!name) return showToast('اكتب اسم الكتاب');
-      if (editingBookId) {
-        const b = data.books.find(x => x.id === editingBookId);
-        if (b) { b.title = name; b.color = selectedColor; }
-      } else {
-        data.books.push({
-          id: 'b_' + Date.now(),
-          title: name,
-          color: selectedColor,
-          pages: [{ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() }]
-        });
-      }
-      saveData();
-      closeBookModal();
-      renderLibrary();
-    }
-
-    function deleteBook(bookId) {
-      if (!confirm('نقل هذا الكتاب إلى سلة المحذوفات؟')) return;
-      const idx = data.books.findIndex(x => x.id === bookId);
-      if (idx > -1) {
-        const b = data.books.splice(idx, 1)[0];
-        data.trash.push({ type: 'book', item: b, deletedAt: Date.now() });
-        saveData();
-        renderLibrary();
-        showToast('تم النقل إلى السلة');
-      }
-    }
-
-    function openBook(bookId, pageId = null) {
-      currentBookId = bookId;
-      const book = data.books.find(x => x.id === bookId);
-      if (!book) return;
-      if (!book.pages.length) {
-        book.pages.push({ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() });
-      }
-      currentPageId = pageId || book.pages[0].id;
-      document.getElementById('libraryView').classList.add('hidden');
-      document.getElementById('editorView').classList.remove('hidden');
-      document.getElementById('currentBookTitle').textContent = book.title;
-      loadCurrentPage();
-    }
-
-    function goBackToLibrary() {
-      closeDrawer();
-      document.getElementById('editorView').classList.add('hidden');
-      document.getElementById('libraryView').classList.remove('hidden');
-      renderLibrary();
-    }
-
-    function getCurrentBook() { return data.books.find(x => x.id === currentBookId); }
-    function getCurrentPage() {
-      const b = getCurrentBook();
-      return b ? b.pages.find(x => x.id === currentPageId) : null;
-    }
-
-    function loadCurrentPage() {
-      const p = getCurrentPage();
-      if (!p) return;
-      document.getElementById('pageTitleInput').value = p.title;
-      document.getElementById('editor').value = p.content;
-      document.getElementById('favBtn').textContent = p.fav ? '⭐' : '☆';
-      updateWordCount();
-    }
-
-    function saveCurrentPage() {
-      const p = getCurrentPage();
-      if (!p) return;
-      p.title = document.getElementById('pageTitleInput').value;
-      p.content = document.getElementById('editor').value;
-      p.updated = Date.now();
-      saveData();
-      updateWordCount();
-      document.getElementById('saveStatus').textContent = 'تم الحفظ تلقائياً';
-    }
-
-    function updateWordCount() {
-      const txt = document.getElementById('editor').value.trim();
-      const words = txt ? txt.split(/\s+/).length : 0;
-      document.getElementById('wordCount').textContent = `${words} كلمة | ${txt.length} حرف`;
-    }
-
-    function toggleFavorite() {
-      const p = getCurrentPage();
-      if (!p) return;
-      p.fav = !p.fav;
-      document.getElementById('favBtn').textContent = p.fav ? '⭐' : '☆';
-      saveData();
-      showToast(p.fav ? 'تم التثبيت في المفضلة' : 'تمت الإزالة من المفضلة');
-    }
-
-    function toggleReadMode() {
-      readOnlyMode = !readOnlyMode;
-      const ed = document.getElementById('editor');
-      const tb = document.getElementById('editorToolbar');
-      const ti = document.getElementById('pageTitleInput');
-      ed.readOnly = readOnlyMode;
-      ti.readOnly = readOnlyMode;
-      tb.classList.toggle('hidden', readOnlyMode);
-      showToast(readOnlyMode ? 'وضع القراءة فقط' : 'وضع التحرير');
-    }
-
-    function openDrawer() {
-      renderDrawer();
-      document.getElementById('pagesDrawer').classList.remove('hidden');
-    }
-    function closeDrawer() { document.getElementById('pagesDrawer').classList.add('hidden'); }
-
-    function renderDrawer() {
-      const b = getCurrentBook();
-      if (!b) return;
-      const list = document.getElementById('pageList');
-      list.innerHTML = '';
-      const sorted = [...b.pages].sort((a, c) => (c.fav ? 1 : 0) - (a.fav ? 1 : 0));
-      sorted.forEach(p => {
-        const div = document.createElement('div');
-        div.className = 'page-item' + (p.id === currentPageId ? ' active' : '');
-        div.innerHTML = `
-          <div style="flex:1;" onclick="currentPageId='${p.id}'; loadCurrentPage(); closeDrawer();">
-            ${p.fav ? '⭐ ' : ''}${escapeHtml(p.title || 'بدون عنوان')}
-          </div>
-          <div style="display:flex; gap:4px;">
-            <button class="secondary" style="padding:3px 6px;" onclick="renamePage('${p.id}')">✏️</button>
-            <button class="danger" style="padding:3px 6px;" onclick="deletePage('${p.id}')">🗑</button>
-          </div>
-        `;
-        list.appendChild(div);
-      });
-    }
-
-    function addNewPage() {
-      const b = getCurrentBook();
-      if (!b) return;
-      const np = { id: 'p_' + Date.now(), title: 'صفحة ' + (b.pages.length + 1), content: '', fav: false, updated: Date.now() };
-      b.pages.push(np);
-      currentPageId = np.id;
-      saveData();
-      loadCurrentPage();
-      renderDrawer();
-    }
-
-    function renamePage(pageId) {
-      const b = getCurrentBook();
-      const p = b.pages.find(x => x.id === pageId);
-      if (!p) return;
-      const nn = prompt('أدخل الاسم الجديد للصفحة:', p.title);
-      if (nn !== null && nn.trim() !== '') {
-        p.title = nn.trim();
-        saveData();
-        if (currentPageId === pageId) loadCurrentPage();
-        renderDrawer();
-      }
-    }
-
-    function deletePage(pageId) {
-      const b = getCurrentBook();
-      if (!b || !confirm('نقل الصفحة إلى سلة المحذوفات؟')) return;
-      const idx = b.pages.findIndex(x => x.id === pageId);
-      if (idx > -1) {
-        const p = b.pages.splice(idx, 1)[0];
-        data.trash.push({ type: 'page', bookId: b.id, bookTitle: b.title, item: p, deletedAt: Date.now() });
-        if (!b.pages.length) b.pages.push({ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() });
-        currentPageId = b.pages[0].id;
-        saveData();
-        loadCurrentPage();
-        renderDrawer();
-      }
-    }
-
-    // Toolbar Actions
-    function doSelectAll() {
-      const ed = document.getElementById('editor');
-      ed.focus(); ed.select();
-    }
-    async function doCopy() {
-      const ed = document.getElementById('editor');
-      const sel = ed.value.substring(ed.selectionStart, ed.selectionEnd) || ed.value;
-      try { await navigator.clipboard.writeText(sel); showToast('تم النسخ'); }
-      catch { ed.select(); document.execCommand('copy'); showToast('تم النسخ'); }
-    }
-    async function doCut() {
-      const ed = document.getElementById('editor');
-      const s = ed.selectionStart, e = ed.selectionEnd;
-      if (s === e) return showToast('حدد نصاً للقص');
-      const sel = ed.value.substring(s, e);
-      try { await navigator.clipboard.writeText(sel); } catch {}
-      ed.value = ed.value.slice(0, s) + ed.value.slice(e);
-      saveCurrentPage();
-      showToast('تم القص');
-    }
-    async function doPaste() {
-      const ed = document.getElementById('editor');
-      try {
-        const txt = await navigator.clipboard.readText();
-        const s = ed.selectionStart, e = ed.selectionEnd;
-        ed.value = ed.value.slice(0, s) + txt + ed.value.slice(e);
-        saveCurrentPage();
-        showToast('تم اللصق');
-      } catch { showToast('اضغط مطولاً داخل النص للصق'); }
-    }
-    function doUndo() { document.execCommand('undo'); saveCurrentPage(); }
-    function doClear() {
-      if (confirm('مسح محتوى هذه الصفحة؟')) {
-        document.getElementById('editor').value = '';
-        saveCurrentPage();
-      }
-    }
-    function insertDateTime() {
-      const ed = document.getElementById('editor');
-      const now = new Date().toLocaleString('ar-IQ');
-      const s = ed.selectionStart;
-      ed.value = ed.value.slice(0, s) + ` [${now}] ` + ed.value.slice(s);
-      saveCurrentPage();
-    }
-    function changeFont(delta) {
-      data.fontSize = Math.min(34, Math.max(12, (data.fontSize || 18) + delta));
-      document.getElementById('editor').style.fontSize = data.fontSize + 'px';
-      saveData();
-    }
-    function exportCurrentPage() {
-      const p = getCurrentPage();
-      if (!p) return;
-      const text = p.title + '\n\n' + p.content;
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = (p.title || 'page') + '.txt';
-      a.click();
-      showToast('تم تصدير الصفحة');
-    }
-
-    // Settings, Backup, Restore, PIN
-    function openSettings() { document.getElementById('settingsModal').classList.remove('hidden'); }
-    function backupData() {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'kitabi-backup.json';
-      a.click();
-      showToast('تم حفظ النسخة الاحتياطية');
-    }
-    function restoreData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed.books) {
-            data = parsed;
-            saveData();
-            renderLibrary();
-            showToast('تم استرجاع البيانات بنجاح');
-            closeModal('settingsModal');
-          }
-        } catch { showToast('ملف غير صالح'); }
-      };
-      reader.readAsText(file);
-    }
-    function setupPin() {
-      const p = prompt('أدخل رقماً سرياً من 4 أرقام (اتركه فارغاً لإلغاء القفل):', data.pin || '');
-      if (p === null) return;
-      data.pin = p.trim();
-      saveData();
-      showToast(data.pin ? 'تم تفعيل القفل' : 'تم إلغاء القفل');
-    }
-    function checkPin() {
-      const val = document.getElementById('pinInput').value.trim();
-      if (val === data.pin) {
-        document.getElementById('pinOverlay').classList.add('hidden');
-        document.getElementById('pinInput').value = '';
-      } else {
-        showToast('الرقم السري غير صحيح');
-      }
-    }
-
-    // Trash
-    function openTrash() {
-      const list = document.getElementById('trashList');
-      list.innerHTML = '';
-      if (!data.trash.length) {
-        list.innerHTML = '<p>سلة المحذوفات فارغة.</p>';
-      } else {
-        data.trash.forEach((entry, idx) => {
-          const div = document.createElement('div');
-          div.className = 'page-item';
-          div.style.marginBottom = '6px';
-          const label = entry.type === 'book' ? `📘 كتاب: ${entry.item.title}` : `📄 صفحة: ${entry.item.title}`;
-          div.innerHTML = `<span>${escapeHtml(label)}</span>
-            <button onclick="restoreTrash(${idx})">استرجاع</button>`;
-          list.appendChild(div);
-        });
-      }
-      document.getElementById('trashModal').classList.remove('hidden');
-    }
-    function restoreTrash(idx) {
-      const entry = data.trash.splice(idx, 1)[0];
-      if (entry.type === 'book') {
-        data.books.push(entry.item);
-      } else {
-        let b = data.books.find(x => x.id === entry.bookId);
-        if (!b) {
-          b = { id: entry.bookId, title: entry.bookTitle || 'كتاب مسترجع', color: COLORS[0], pages: [] };
-          data.books.push(b);
-        }
-        b.pages.push(entry.item);
-      }
-      saveData();
-      openTrash();
-      renderLibrary();
-      showToast('تم الاسترجاع');
-    }
-    function emptyTrash() {
-      if (confirm('إفراغ السلة نهائياً؟')) {
-        data.trash = [];
-        saveData();
-        openTrash();
-      }
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
-
-    // PDF library: files are kept in IndexedDB; reading uses PDF.js canvas rendering.
-    const PDF_DB_NAME = 'kitabi_pdf_library_v1';
-    const PDF_STORE = 'pdfFiles';
-    let currentPDF = null;
-    let currentPDFPage = 1;
-    let currentPDFUrl = null;
-    let pdfRenderTask = null;
-
-    function openPDFDatabase() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open(PDF_DB_NAME, 1);
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          if (!db.objectStoreNames.contains(PDF_STORE)) db.createObjectStore(PDF_STORE, { keyPath: 'id' });
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    }
-
-    async function pdfDB(action, value) {
-      const db = await openPDFDatabase();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PDF_STORE, action === 'get' || action === 'all' ? 'readonly' : 'readwrite');
-        const store = tx.objectStore(PDF_STORE);
-        let req;
-        if (action === 'put') req = store.put(value);
-        else if (action === 'get') req = store.get(value);
-        else if (action === 'delete') req = store.delete(value);
-        else req = store.getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function importPDFs(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      try {
-        for (const file of files) {
-          if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) continue;
-          const item = {
-            id: 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-            name: file.name,
-            blob: file,
-            size: file.size,
-            addedAt: Date.now(),
-            lastPage: 1
-          };
-          await pdfDB('put', item);
-        }
-        await renderPDFList();
-        showToast('تمت إضافة ملفات PDF');
-      } catch (err) {
-        showToast('تعذرت إضافة الملف. تحقق من مساحة التخزين.');
-      }
-      event.target.value = '';
-    }
-
-    async function renderPDFList() {
-      const list = document.getElementById('pdfList');
-      if (!list) return;
-      try {
-        const items = await pdfDB('all');
-        list.innerHTML = '';
-        if (!items.length) {
-          list.innerHTML = '<p style="color:var(--muted);">لا توجد ملفات PDF بعد.</p>';
-          return;
-        }
-        items.sort((a,b) => b.addedAt - a.addedAt).forEach(item => {
-          const row = document.createElement('div');
-          row.className = 'page-item';
-          const info = document.createElement('div');
-          info.style.flex = '1';
-          info.style.minWidth = '0';
-          const name = document.createElement('strong');
-          name.textContent = item.name;
-          const meta = document.createElement('div');
-          meta.style.cssText = 'font-size:.78rem;color:var(--muted);';
-          meta.textContent = (item.size / 1024 / 1024).toFixed(2) + ' MB';
-          info.append(name, meta);
-          const actions = document.createElement('div');
-          actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
-          const open = document.createElement('button');
-          open.textContent = 'فتح';
-          open.onclick = () => openPDF(item.id);
-          const rename = document.createElement('button');
-          rename.className = 'secondary';
-          rename.textContent = '✏️';
-          rename.title = 'إعادة تسمية';
-          rename.onclick = () => renamePDF(item.id);
-          const del = document.createElement('button');
-          del.className = 'danger';
-          del.textContent = '🗑';
-          del.title = 'حذف';
-          del.onclick = () => deletePDF(item.id);
-          actions.append(open, rename, del);
-          row.append(info, actions);
-          list.appendChild(row);
-        });
-      } catch (err) {
-        list.textContent = 'تعذر تحميل مكتبة PDF.';
-      }
-    }
-
-    async function renamePDF(id) {
-      const item = await pdfDB('get', id);
-      if (!item) return;
-      const name = prompt('اكتب الاسم الجديد للملف:', item.name);
-      if (name && name.trim()) {
-        item.name = name.trim().toLowerCase().endsWith('.pdf') ? name.trim() : name.trim() + '.pdf';
-        await pdfDB('put', item);
-        renderPDFList();
-      }
-    }
-
-    async function deletePDF(id) {
-      if (!confirm('هل تريد حذف ملف PDF نهائياً؟')) return;
-      await pdfDB('delete', id);
-      renderPDFList();
-      showToast('تم حذف ملف PDF');
-    }
-
-    async function openPDF(id) {
-      try {
-        if (!window.pdfjsLib) {
-          alert('تعذر تحميل مكتبة قارئ PDF. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
-          return;
-        }
-        const item = await pdfDB('get', id);
-        if (!item) return;
-        currentPDF = item;
-        currentPDFPage = Math.max(1, Number(item.lastPage) || 1);
-        if (currentPDFUrl) URL.revokeObjectURL(currentPDFUrl);
-        currentPDFUrl = URL.createObjectURL(item.blob);
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        document.getElementById('pdfViewerTitle').textContent = item.name;
-        document.getElementById('pdfViewerMessage').textContent = 'جارٍ تحميل الملف...';
-        document.getElementById('pdfViewerModal').classList.remove('hidden');
-        const loadingTask = pdfjsLib.getDocument({ url: currentPDFUrl });
-        currentPDF.document = await loadingTask.promise;
-        if (currentPDFPage > currentPDF.document.numPages) currentPDFPage = 1;
-        await renderPDFPage();
-      } catch (err) {
-        document.getElementById('pdfViewerMessage').textContent = 'تعذر فتح هذا الملف. جرّب ملف PDF آخر.';
-      }
-    }
-
-    async function renderPDFPage() {
-      if (!currentPDF || !currentPDF.document) return;
-      if (pdfRenderTask) {
-        try { pdfRenderTask.cancel(); } catch (e) {}
-        pdfRenderTask = null;
-      }
-      const page = await currentPDF.document.getPage(currentPDFPage);
-      const canvas = document.getElementById('pdfCanvas');
-      const context = canvas.getContext('2d');
-      const wrapWidth = Math.max(280, document.getElementById('pdfCanvasWrap').clientWidth - 18);
-      const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(2, wrapWidth / base.width);
-      const viewport = page.getViewport({ scale });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      pdfRenderTask = page.render({ canvasContext: context, viewport });
-      await pdfRenderTask.promise;
-      document.getElementById('pdfPageStatus').textContent =
-        'صفحة ' + currentPDFPage + ' من ' + currentPDF.document.numPages;
-      document.getElementById('pdfPrevBtn').disabled = currentPDFPage <= 1;
-      document.getElementById('pdfNextBtn').disabled = currentPDFPage >= currentPDF.document.numPages;
-      document.getElementById('pdfViewerMessage').textContent = 'يُحفظ موضع القراءة تلقائياً.';
-      currentPDF.lastPage = currentPDFPage;
-      await pdfDB('put', currentPDF);
-    }
-
-    async function changePDFPage(delta) {
-      if (!currentPDF || !currentPDF.document) return;
-      const next = currentPDFPage + delta;
-      if (next < 1 || next > currentPDF.document.numPages) return;
-      currentPDFPage = next;
-      try { await renderPDFPage(); }
-      catch (err) { document.getElementById('pdfViewerMessage').textContent = 'تعذر عرض الصفحة.'; }
-    }
-
-    function closePDFViewer() {
-      if (pdfRenderTask) {
-        try { pdfRenderTask.cancel(); } catch (e) {}
-        pdfRenderTask = null;
-      }
-      document.getElementById('pdfViewerModal').classList.add('hidden');
-      if (currentPDFUrl) {
-        URL.revokeObjectURL(currentPDFUrl);
-        currentPDFUrl = null;
-      }
-      currentPDF = null;
-    }
-
-
-    loadData();
-    renderPDFList();
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                if (confirm('يتوفر تحديث جديد لتطبيق كتابي! هل تريد التحديث الآن؟')) {
-                  window.location.reload();
-                }
-              }
-            });
-          });
-        }).catch(() => {});
-      });
-    }
-  </script>
+loadData();renderPDFList();
+if('serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller&&confirm('يتوفر تحديث جديد لتطبيق كتابي! هل تريد التحديث الآن؟'))location.reload()})})}).catch(()=>{})})}
+</script>
 </body>
 </html>
