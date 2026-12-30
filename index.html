@@ -1782,8 +1782,66 @@ context.imageSmoothingQuality = 'high';
       currentPDFPage >= currentPDF.document.numPages;
 
     document.getElementById('pdfViewerMessage').textContent =
-      'يُحفظ موضع القراءة تلقائياً.';
+  'اسحب يميناً أو يساراً لتقليب الصفحة، أو استخدم الأزرار.';
+// ==========================================
+// التنقل بالسحب (Swipe)
+// ==========================================
+(function setupPDFSwipe() {
+  const wrap = document.getElementById('pdfCanvasWrap');
 
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let tracking = false;
+
+  wrap.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+    startTime = Date.now();
+    tracking = true;
+  }, { passive: true });
+
+  wrap.addEventListener('touchmove', event => {
+    // إذا بدأ المستخدم بالتكبير (إصبعان) ألغِ السحب
+    if (event.touches.length > 1) {
+      tracking = false;
+    }
+  }, { passive: true });
+
+  wrap.addEventListener('touchend', event => {
+    if (!tracking) return;
+    tracking = false;
+
+    if (!currentPDF || !currentPDF.document) return;
+    if (event.changedTouches.length !== 1) return;
+
+    const endX = event.changedTouches[0].clientX;
+    const endY = event.changedTouches[0].clientY;
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const dt = Date.now() - startTime;
+
+    // شروط السحب الصحيح:
+    if (dt > 700) return;                          // بطيء جداً
+    if (Math.abs(dx) < 60) return;                 // حركة أفقية صغيرة
+    if (Math.abs(dy) > Math.abs(dx) * 0.7) return; // عمودي أكثر من أفقي
+
+    // إذا كان المستخدم مكبّراً، السحب يمرّر أفقياً بدل تغيير الصفحة
+    if (pdfScale > pdfFitScale * 1.1) return;
+
+    if (dx < 0) {
+      // سحب لليسار = الصفحة التالية
+      changePDFPage(1);
+    } else {
+      // سحب لليمين = الصفحة السابقة
+      changePDFPage(-1);
+    }
+  }, { passive: true });
+})();
     updatePDFZoomLabel();
 
     document.getElementById('pdfCanvasWrap').scrollTop = 0;
