@@ -1621,14 +1621,14 @@
 
         pdfScale = 1;
 
-        // useSystemFonts: false → خطوط PDF المدمجة (أفضل بكثير للعربية)
         pdfLoadingTask = pdfjsLib.getDocument({
-          url: currentPDFUrl,
-          useSystemFonts: false,
-          disableFontFace: false,
-          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
-          cMapPacked: true
-        });
+  url: currentPDFUrl,
+  disableFontFace: true,
+  useSystemFonts: false,
+  cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+  cMapPacked: true,
+  standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
+});
 
         const pdfDocument = await pdfLoadingTask.promise;
 
